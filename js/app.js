@@ -1,6 +1,8 @@
 let PERFUMES_DATA = [];
 let ACTIVE_WHATSAPP = typeof WHATSAPP_NUMBER !== "undefined" ? WHATSAPP_NUMBER : "5493516848721";
 let FREE_SHIPPING_GOAL = 120000;
+let FILTER_CATEGORIES = ["Masculino", "Femenino", "Unisex", "Árabe"];
+let FILTER_FAMILIES = ["Amaderado", "Cítrico", "Dulce", "Floral"];
 let isEditMode = false;
 let sbClient = null;
 
@@ -31,6 +33,189 @@ const shippingBarEl = document.getElementById("shippingBar");
 
 const formatARS = (num) => "$" + Number(num).toLocaleString("es-AR");
 
+function parseFilterList(str, fallback) {
+  if (!str || !str.trim()) return fallback;
+  const list = str.split(",").map((s) => s.trim()).filter(Boolean);
+  return list.length > 0 ? list : fallback;
+}
+
+// Guardar filtros directamente en Supabase cuando se editan desde los chips
+async function persistFiltersToSupabase() {
+  if (!sbClient) return;
+  try {
+    await sbClient.from("site_settings").upsert({
+      id: 1,
+      filter_categories: FILTER_CATEGORIES.join(", "),
+      filter_families: FILTER_FAMILIES.join(", ")
+    });
+  } catch (err) {
+    console.error("Error guardando filtros:", err);
+  }
+}
+
+// Renderizar dinámicamente los botones de filtro (con "+" y "Editar" al lado en modo edición)
+function renderDynamicFilters() {
+  const catContainer = document.getElementById("categoryFilters");
+  const famContainer = document.getElementById("familyFilters");
+
+  if (!FILTER_CATEGORIES.includes(state.category)) state.category = "todos";
+  if (!FILTER_FAMILIES.includes(state.family)) state.family = "todas";
+
+  if (catContainer) {
+    const adminCatBtns = isEditMode
+      ? `
+        <button type="button" class="chip chip-admin-add" onclick="quickAddFilter('category')" title="Agregar categoría">+ Sumar</button>
+        <button type="button" class="chip chip-admin-edit" onclick="openFilterManager('category')" title="Editar o borrar categorías">✏️ Editar</button>
+      `
+      : "";
+
+    catContainer.innerHTML = [
+      `<button class="chip ${state.category === "todos" ? "active" : ""}" data-category="todos">Todos</button>`,
+      ...FILTER_CATEGORIES.map(
+        (cat) => `<button class="chip ${state.category === cat ? "active" : ""}" data-category="${cat}">${cat}</button>`
+      ),
+      adminCatBtns
+    ].join("");
+
+    catContainer.querySelectorAll(".chip[data-category]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.category = btn.dataset.category;
+        renderDynamicFilters();
+        renderProducts();
+      });
+    });
+  }
+
+  if (famContainer) {
+    const adminFamBtns = isEditMode
+      ? `
+        <button type="button" class="chip chip-secondary chip-admin-add" onclick="quickAddFilter('family')" title="Agregar nota olfativa">+ Sumar</button>
+        <button type="button" class="chip chip-secondary chip-admin-edit" onclick="openFilterManager('family')" title="Editar o borrar notas">✏️ Editar</button>
+      `
+      : "";
+
+    famContainer.innerHTML = [
+      `<button class="chip chip-secondary ${state.family === "todas" ? "active" : ""}" data-family="todas">Todas las notas</button>`,
+      ...FILTER_FAMILIES.map(
+        (fam) => `<button class="chip chip-secondary ${state.family === fam ? "active" : ""}" data-family="${fam}">${fam}</button>`
+      ),
+      adminFamBtns
+    ].join("");
+
+    famContainer.querySelectorAll(".chip[data-family]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.family = btn.dataset.family;
+        renderDynamicFilters();
+        renderProducts();
+      });
+    });
+  }
+
+  // Sincronizar también los desplegables del modal de perfumes
+  const lpCatSelect = document.getElementById("lpCategory");
+  const lpFamSelect = document.getElementById("lpFamily");
+  if (lpCatSelect) {
+    const prevCat = lpCatSelect.value;
+    lpCatSelect.innerHTML = FILTER_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join("");
+    if (FILTER_CATEGORIES.includes(prevCat)) lpCatSelect.value = prevCat;
+  }
+  if (lpFamSelect) {
+    const prevFam = lpFamSelect.value;
+    lpFamSelect.innerHTML = FILTER_FAMILIES.map((f) => `<option value="${f}">${f}</option>`).join("");
+    if (FILTER_FAMILIES.includes(prevFam)) lpFamSelect.value = prevFam;
+  }
+}
+
+// Botón "+ Sumar" rápido directo al lado de los filtros
+window.quickAddFilter = async (type) => {
+  const label = type === "category" ? "categoría (ej. Nicho, Diseñador)" : "nota olfativa (ej. Especiado, Gourmand)";
+  const newVal = prompt(`Escribí el nombre de la nueva ${label}:`);
+  if (!newVal || !newVal.trim()) return;
+  const clean = newVal.trim();
+
+  if (type === "category") {
+    if (!FILTER_CATEGORIES.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+      FILTER_CATEGORIES.push(clean);
+    }
+  } else {
+    if (!FILTER_FAMILIES.some((f) => f.toLowerCase() === clean.toLowerCase())) {
+      FILTER_FAMILIES.push(clean);
+    }
+  }
+
+  renderDynamicFilters();
+  await persistFiltersToSupabase();
+};
+
+// Modal limpio para renombrar, borrar o sumar filtros ("✏️ Editar")
+let currentEditingFilterType = "category";
+const liveFilterModal = document.getElementById("liveFilterModal");
+
+window.openFilterManager = (type) => {
+  currentEditingFilterType = type;
+  document.getElementById("liveFilterModalTitle").textContent =
+    type === "category" ? "Editar Categorías" : "Editar Notas Olfativas";
+  document.getElementById("newFilterItemInput").value = "";
+  renderFilterManagerList();
+  liveFilterModal.classList.add("open");
+};
+
+function renderFilterManagerList() {
+  const listEl = document.getElementById("liveFilterItemsList");
+  const arr = currentEditingFilterType === "category" ? FILTER_CATEGORIES : FILTER_FAMILIES;
+
+  listEl.innerHTML = arr
+    .map(
+      (item, idx) => `
+      <div class="filter-edit-row">
+        <input type="text" value="${item}" onchange="renameFilterItem(${idx}, this.value)" />
+        <button type="button" class="card-admin-btn del" style="flex:0 0 auto; padding:8px 10px;" onclick="deleteFilterItem(${idx})">🗑️</button>
+      </div>
+    `
+    )
+    .join("");
+}
+
+window.renameFilterItem = async (idx, newVal) => {
+  const clean = newVal.trim();
+  if (!clean) return renderFilterManagerList();
+  const arr = currentEditingFilterType === "category" ? FILTER_CATEGORIES : FILTER_FAMILIES;
+  arr[idx] = clean;
+  renderDynamicFilters();
+  await persistFiltersToSupabase();
+};
+
+window.deleteFilterItem = async (idx) => {
+  const arr = currentEditingFilterType === "category" ? FILTER_CATEGORIES : FILTER_FAMILIES;
+  if (arr.length <= 1) {
+    alert("Debe quedar al menos un filtro activo.");
+    return;
+  }
+  arr.splice(idx, 1);
+  renderFilterManagerList();
+  renderDynamicFilters();
+  renderProducts();
+  await persistFiltersToSupabase();
+};
+
+document.getElementById("addFilterItemBtn").addEventListener("click", async () => {
+  const input = document.getElementById("newFilterItemInput");
+  const clean = input.value.trim();
+  if (!clean) return;
+  const arr = currentEditingFilterType === "category" ? FILTER_CATEGORIES : FILTER_FAMILIES;
+  if (!arr.some((x) => x.toLowerCase() === clean.toLowerCase())) {
+    arr.push(clean);
+  }
+  input.value = "";
+  renderFilterManagerList();
+  renderDynamicFilters();
+  await persistFiltersToSupabase();
+});
+
+document.getElementById("closeLiveFilterBtn").addEventListener("click", () => {
+  liveFilterModal.classList.remove("open");
+});
+
 function applyColorsToPage(bg, dark, gold) {
   const root = document.documentElement;
   if (bg) {
@@ -49,7 +234,7 @@ function applyColorsToPage(bg, dark, gold) {
   }
 }
 
-// Cargar configuración visual y textos desde Supabase
+// Cargar configuración visual, filtros y textos desde Supabase
 async function loadSiteSettings() {
   if (!sbClient) return;
   try {
@@ -67,6 +252,14 @@ async function loadSiteSettings() {
     if (titleEl && data.hero_title) titleEl.textContent = data.hero_title;
     if (subtitleEl && data.hero_subtitle) subtitleEl.textContent = data.hero_subtitle;
     if (topBarEl && data.top_bar) topBarEl.textContent = data.top_bar;
+
+    if (data.filter_categories) {
+      FILTER_CATEGORIES = parseFilterList(data.filter_categories, FILTER_CATEGORIES);
+    }
+    if (data.filter_families) {
+      FILTER_FAMILIES = parseFilterList(data.filter_families, FILTER_FAMILIES);
+    }
+    renderDynamicFilters();
 
     if (data.free_shipping_goal) {
       FREE_SHIPPING_GOAL = Number(data.free_shipping_goal);
@@ -87,7 +280,6 @@ async function loadSiteSettings() {
       });
     }
 
-    // Sincronizar inputs del editor en vivo
     document.getElementById("liveColorBg").value = data.color_bg || "#FAF8F5";
     document.getElementById("liveColorDark").value = data.color_dark || "#141414";
     document.getElementById("liveColorGold").value = data.color_gold || "#C6A87C";
@@ -168,8 +360,8 @@ async function loadCatalogFromSupabase() {
 
 function renderProducts() {
   let filtered = PERFUMES_DATA.filter((p) => {
-    const matchCat = state.category === "todos" || p.category === state.category;
-    const matchFam = state.family === "todas" || p.family === state.family;
+    const matchCat = state.category === "todos" || p.category.toLowerCase() === state.category.toLowerCase();
+    const matchFam = state.family === "todas" || p.family.toLowerCase() === state.family.toLowerCase();
     const q = state.search.toLowerCase().trim();
     const matchSearch =
       !q ||
@@ -398,24 +590,6 @@ function closeCart() {
   cartBackdrop.classList.remove("open");
 }
 
-document.querySelectorAll("#categoryFilters .chip").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#categoryFilters .chip").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.category = btn.dataset.category;
-    renderProducts();
-  });
-});
-
-document.querySelectorAll("#familyFilters .chip").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#familyFilters .chip").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.family = btn.dataset.family;
-    renderProducts();
-  });
-});
-
 searchInput.addEventListener("input", (e) => {
   state.search = e.target.value;
   renderProducts();
@@ -487,6 +661,7 @@ function enableLiveEditUI() {
       el.classList.add("live-editable-active");
     }
   });
+  renderDynamicFilters();
   renderProducts();
 }
 
@@ -501,14 +676,8 @@ function disableLiveEditUI() {
       el.classList.remove("live-editable-active");
     }
   });
+  renderDynamicFilters();
   renderProducts();
-}
-
-// Verificar si ya hay sesión abierta al entrar
-async function checkLiveSession() {
-  if (!sbClient) return;
-  const { data: { session } } = await sbClient.auth.getSession();
-  if (session) enableLiveEditUI();
 }
 
 // 3 toques rápidos en el copyright del footer abre el login en vivo
@@ -591,7 +760,7 @@ document.getElementById("liveResetColorsBtn").addEventListener("click", () => {
   applyColorsToPage("#FAF8F5", "#141414", "#C6A87C");
 });
 
-// Guardar todos los cambios visuales y de textos en Supabase
+// Guardar todos los cambios visuales y textos en Supabase
 document.getElementById("liveSaveAllBtn").addEventListener("click", async () => {
   const btn = document.getElementById("liveSaveAllBtn");
   btn.textContent = "Guardando...";
@@ -607,6 +776,8 @@ document.getElementById("liveSaveAllBtn").addEventListener("click", async () => 
       color_bg: document.getElementById("liveColorBg").value,
       color_dark: document.getElementById("liveColorDark").value,
       color_gold: document.getElementById("liveColorGold").value,
+      filter_categories: FILTER_CATEGORIES.join(", "),
+      filter_families: FILTER_FAMILIES.join(", "),
       free_shipping_goal: Number(document.getElementById("liveShippingInput").value) || 120000,
       whatsapp_number: document.getElementById("liveWhatsappInput").value.trim() || "5493516848721",
       instagram_handle: document.getElementById("liveInstagramInput").value.trim().replace("@", "") || "arven_pf"
@@ -648,6 +819,7 @@ document.getElementById("lpAddSizeBtn").addEventListener("click", () => addLpSiz
 window.openLivePerfumeModal = (editId = null) => {
   const form = document.getElementById("livePerfumeForm");
   form.reset();
+  renderDynamicFilters();
   lpSizesContainer.innerHTML = "";
 
   if (editId) {
@@ -658,8 +830,19 @@ window.openLivePerfumeModal = (editId = null) => {
     document.getElementById("lpExistingImg").value = p.imageUrl || "";
     document.getElementById("lpName").value = p.name;
     document.getElementById("lpHouse").value = p.house;
-    document.getElementById("lpCategory").value = p.category;
-    document.getElementById("lpFamily").value = p.family;
+
+    const catSel = document.getElementById("lpCategory");
+    if (!Array.from(catSel.options).some((o) => o.value === p.category)) {
+      catSel.add(new Option(p.category, p.category));
+    }
+    catSel.value = p.category;
+
+    const famSel = document.getElementById("lpFamily");
+    if (!Array.from(famSel.options).some((o) => o.value === p.family)) {
+      famSel.add(new Option(p.family, p.family));
+    }
+    famSel.value = p.family;
+
     document.getElementById("lpTag").value = p.tag;
     document.getElementById("lpStock").value = String(p.inStock);
     document.getElementById("lpNotesTop").value = p.notes.top;
@@ -750,6 +933,7 @@ window.liveDeletePerfume = async (id, name) => {
 };
 
 // Inicializar todo
+renderDynamicFilters();
 loadSiteSettings();
 loadCatalogFromSupabase();
 updateCartUI();
