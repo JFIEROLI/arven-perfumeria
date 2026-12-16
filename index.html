@@ -3,173 +3,227 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arven Perfumería | Fragancias Originales & Nicho</title>
-  <meta name="description" content="Catálogo exclusivo de fragancias originales importadas, nicho y árabes. Frascos sellados con asesoramiento personalizado y envíos a todo el país." />
+  <title>Arven Perfumería | Fragancias Exclusivas</title>
+
+  <!-- Favicon original -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23141414'/%3E%3Cpath d='M20 8L30 32H26.4L24.1 26.2H15.9L13.6 32H10L20 8ZM20 14.5L17.1 22.8H22.9L20 14.5Z' fill='%23C6A87C'/%3E%3Ccircle cx='20' cy='24.5' r='1.4' fill='%23C6A87C'/%3E%3C/svg%3E" />
+
+  <!-- Tipografías editoriales -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Estilos propios -->
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 
-  <!-- Barra superior -->
-  <div class="top-banner">
-    ENVÍO GRATIS EN COMPRAS SUPERIORES A $120.000 · FRASCOS 100% ORIGINALES Y SELLADOS
+  <!-- Barra superior promocional -->
+  <div class="top-bar">
+    Envío gratis en compras superiores a <strong>$120.000 ARS</strong> · Frascos sellados 100% originales
   </div>
 
-  <!-- Header -->
+  <!-- Header / Navegación -->
   <header class="header">
     <div class="container header-inner">
-      <a href="#" class="brand-logo">
-        <span class="brand-title">ARVEN</span>
-        <span class="brand-sub">PERFUMERÍA</span>
+      <a href="#" class="brand">
+        <svg class="brand-logo" width="38" height="38" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="8" fill="#141414"/>
+          <path d="M20 8L30 32H26.4L24.1 26.2H15.9L13.6 32H10L20 8ZM20 14.5L17.1 22.8H22.9L20 14.5Z" fill="#C6A87C"/>
+          <circle cx="20" cy="24.5" r="1.4" fill="#C6A87C"/>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-title">ARVEN</span>
+          <span class="brand-subtitle">PERFUMERÍA</span>
+        </div>
       </a>
 
       <nav class="nav-links">
         <a href="#catalogo">Catálogo</a>
-        <a href="#garantia">Autenticidad</a>
-        <a href="#contacto">Asesoramiento</a>
+        <a href="#asesor">Asesor Olfativo</a>
+        <a href="#nosotros">Nosotros</a>
+        <a href="#contacto">Contacto</a>
       </nav>
 
-      <button class="cart-trigger" id="openCartBtn" aria-label="Abrir carrito">
-        <span>Carrito</span>
-        <span class="cart-badge" id="cartCount">0</span>
-      </button>
+      <div class="header-actions">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Buscar perfume o nota..." />
+        </div>
+        <button class="cart-btn" id="openCartBtn" aria-label="Abrir carrito">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span class="cart-badge" id="cartCount">0</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <!-- Hero Principal -->
   <section class="hero">
-    <div class="container hero-grid">
-      <div class="hero-content">
-        <span class="eyebrow">ALTA PERFUMERÍA · FRASCOS SELLADOS</span>
-        <h1>Tu firma olfativa, en su presentación original.</h1>
-        <p>
-          Seleccionamos las fragancias más buscadas de casas diseñador, nicho y perfumería árabe. Cada frasco es 100% original, cerrado de origen y listo para acompañarte.
-        </p>
-        <div class="hero-actions">
-          <a href="#catalogo" class="btn btn-primary">Explorar Catálogo</a>
-          <button type="button" class="btn btn-secondary" id="advisorWhatsappBtn">Asesoramiento por WhatsApp</button>
-        </div>
-        <div class="hero-trust">
-          <div><strong>100%</strong><span>Originales sellados</span></div>
-          <div><strong>24/48 hs</strong><span>Despacho rápido</span></div>
-          <div><strong>Directo</strong><span>Atención personalizada</span></div>
-        </div>
-      </div>
-
-      <div class="hero-showcase">
-        <div class="showcase-card">
-          <div class="showcase-glow"></div>
-          <svg height="230" viewBox="0 0 100 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="38" y="10" width="24" height="22" rx="3" fill="#C6A87C"/>
-            <rect x="42" y="32" width="16" height="8" fill="#A88B60"/>
-            <rect x="20" y="40" width="60" height="106" rx="10" fill="#141414"/>
-            <rect x="24" y="44" width="10" height="98" rx="4" fill="rgba(255,255,255,0.12)"/>
-            <rect x="30" y="68" width="40" height="46" rx="4" fill="#FAF8F5"/>
-            <text x="50" y="88" text-anchor="middle" fill="#141414" font-family="Georgia, serif" font-size="8" font-weight="bold" letter-spacing="1.5">ARVEN</text>
-            <line x1="36" y1="95" x2="64" y2="95" stroke="#C6A87C" stroke-width="1"/>
-            <text x="50" y="105" text-anchor="middle" fill="#6B665F" font-family="sans-serif" font-size="5.5" letter-spacing="1">PARFUM</text>
-          </svg>
-          <p class="showcase-caption">Curaduría exclusiva de fragancias importadas</p>
-        </div>
+    <div class="container hero-content">
+      <span class="eyebrow">COLECCIÓN CURADA 2026</span>
+      <h1>El arte de dejar una huella inolvidable.</h1>
+      <p>Fragancias árabes, diseñador y nicho seleccionadas. Llevá tu frasco original sellado en origen con envío a todo el país.</p>
+      <div class="hero-buttons">
+        <a href="#catalogo" class="btn btn-primary">Explorar Catálogo</a>
+        <a href="#asesor" class="btn btn-outline">Asesoramiento por WhatsApp</a>
       </div>
     </div>
   </section>
 
-  <!-- Catálogo -->
-  <section id="catalogo" class="catalog-section">
-    <div class="container">
-      <div class="section-header">
-        <div>
-          <span class="eyebrow">COLECCIÓN DISPONIBLE</span>
-          <h2>Catálogo de Fragancias</h2>
-        </div>
-
-        <div class="search-sort-bar">
-          <input type="text" id="searchInput" placeholder="Buscar por nombre, marca o nota..." />
-          <select id="sortSelect" aria-label="Ordenar productos">
-            <option value="featured">Destacados</option>
-            <option value="price-asc">Menor precio</option>
-            <option value="price-desc">Mayor precio</option>
-          </select>
-        </div>
+  <!-- Catálogo y Filtros -->
+  <main class="container section" id="catalogo">
+    <div class="section-header">
+      <div>
+        <h2>Nuestras Fragancias</h2>
+        <p class="section-desc">Filtrá por género, familia olfativa o elegí tu presentación ideal.</p>
       </div>
 
-      <!-- Filtros -->
-      <div class="filters-wrapper">
-        <div class="filter-group" id="categoryFilters">
-          <button class="chip active" data-category="todos">Todos</button>
-          <button class="chip" data-category="Masculino">Masculino</button>
-          <button class="chip" data-category="Femenino">Femenino</button>
-          <button class="chip" data-category="Unisex">Unisex</button>
-          <button class="chip" data-category="Árabe">Árabe / Nicho</button>
-        </div>
-
-        <div class="filter-group" id="familyFilters">
-          <button class="chip chip-outline active" data-family="todas">Todas las familias</button>
-          <button class="chip chip-outline" data-family="Amaderado">Amaderado</button>
-          <button class="chip chip-outline" data-family="Cítrico">Cítrico / Fresco</button>
-          <button class="chip chip-outline" data-family="Dulce">Dulce / Oriental</button>
-          <button class="chip chip-outline" data-family="Floral">Floral</button>
-        </div>
-      </div>
-
-      <!-- Grilla de productos -->
-      <div class="products-grid" id="productsGrid"></div>
-    </div>
-  </section>
-
-  <!-- Garantía / Autenticidad -->
-  <section id="garantia" class="trust-section">
-    <div class="container trust-grid">
-      <div class="trust-card">
-        <span class="trust-num">01</span>
-        <h3>Frascos 100% Sellados</h3>
-        <p>Trabajamos únicamente con perfumes originales en su caja cerrados con celofán de fábrica y código de lote verificable.</p>
-      </div>
-      <div class="trust-card">
-        <span class="trust-num">02</span>
-        <h3>Asesoramiento Real</h3>
-        <p>¿No sabés cuál elegir según la ocasión, clima o duración que buscás? Te guiamos mano a mano antes de comprar.</p>
-      </div>
-      <div class="trust-card">
-        <span class="trust-num">03</span>
-        <h3>Envíos Protegidos</h3>
-        <p>Embalaje reforzado para que cada frasco llegue impecable a tus manos, con seguimiento desde el despacho.</p>
+      <div class="sort-control">
+        <label for="sortSelect">Ordenar por:</label>
+        <select id="sortSelect">
+          <option value="featured">Destacados</option>
+          <option value="price-asc">Menor precio</option>
+          <option value="price-desc">Mayor precio</option>
+        </select>
       </div>
     </div>
-  </section>
 
-  <!-- Contacto / Asesoramiento -->
-  <section id="contacto" class="contact-section">
-    <div class="container contact-grid">
+    <!-- Barra de filtros -->
+    <div class="filters-wrapper">
+      <div class="filter-group" id="categoryFilters">
+        <button class="chip active" data-category="todos">Todos</button>
+        <button class="chip" data-category="Masculino">Masculinos</button>
+        <button class="chip" data-category="Femenino">Femeninos</button>
+        <button class="chip" data-category="Unisex">Unisex</button>
+        <button class="chip" data-category="Árabe">Árabes / Nicho</button>
+      </div>
+
+      <div class="filter-group" id="familyFilters">
+        <button class="chip chip-secondary active" data-family="todas">Todas las notas</button>
+        <button class="chip chip-secondary" data-family="Amaderado">Amaderado</button>
+        <button class="chip chip-secondary" data-family="Cítrico">Cítrico / Fresco</button>
+        <button class="chip chip-secondary" data-family="Dulce">Dulce / Oriental</button>
+        <button class="chip chip-secondary" data-family="Floral">Floral</button>
+      </div>
+    </div>
+
+    <!-- Grilla de Productos -->
+    <div class="products-grid" id="productsGrid">
+      <!-- Se renderiza dinámicamente desde js/app.js -->
+    </div>
+  </main>
+
+  <!-- Sección Asesor Olfativo -->
+  <section class="container section advisor-section" id="asesor">
+    <div class="advisor-card">
       <div>
         <span class="eyebrow">ATENCIÓN PERSONALIZADA</span>
-        <h2>¿Buscás una fragancia puntual?</h2>
-        <p>Si tenés un perfume en mente o querés recomendaciones según tus gustos, escribinos directo y te respondemos a la brevedad.</p>
-        <div class="contact-links">
-          <a href="https://wa.me/5493516848721" target="_blank" rel="noopener" class="contact-pill">WhatsApp: +54 9 3516 84-8721</a>
-          <a href="https://www.instagram.com/arven_pf/" target="_blank" rel="noopener" class="contact-pill">Instagram: @arven_pf</a>
+        <h2>Asesor Olfativo Arven</h2>
+        <p>Contanos qué perfumes te gustan, para qué ocasión lo buscás (uso diario, citas, oficina o salidas) y te recomendamos 3 opciones exactas según tu presupuesto.</p>
+      </div>
+      <button class="btn btn-gold" id="advisorWhatsappBtn">
+        Hablar con un asesor por WhatsApp
+      </button>
+    </div>
+  </section>
+
+  <!-- Sección Nosotros / Esencia Arven -->
+  <section class="about-section" id="nosotros">
+    <div class="container about-grid">
+      <div class="about-story">
+        <span class="eyebrow">SOBRE NOSOTROS</span>
+        <h2>Curaduría olfativa con sello propio</h2>
+        <p>
+          En <strong>Arven Perfumería</strong> nacimos con una idea simple: acercar las mejores fragancias internacionales, árabes y de autor a quienes buscan destacar con aromas auténticos.
+        </p>
+        <p>
+          Seleccionamos cada fragancia por su calidad, estela y duración, ofreciendo frascos originales sellados en origen con total garantía y respaldo.
+        </p>
+      </div>
+
+      <div class="about-pillars">
+        <div class="pillar-item">
+          <div class="pillar-icon">✦</div>
+          <div>
+            <h4>100% Originales Garantizados</h4>
+            <p>Trabajamos únicamente con frascos auténticos cerrados en origen y lotes verificables.</p>
+          </div>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-icon">◈</div>
+          <div>
+            <h4>Envíos Protegidos a Todo el País</h4>
+            <p>Preparamos cada pedido con embalaje blindado para que tu frasco llegue impecable.</p>
+          </div>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-icon">❖</div>
+          <div>
+            <h4>Asesoramiento Real y Cercano</h4>
+            <p>Te ayudamos a elegir según tu piel, el clima y la ocasión antes de que compres.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sección Contacto -->
+  <section class="container section contact-section" id="contacto">
+    <div class="contact-grid">
+      <div class="contact-info">
+        <span class="eyebrow">CONTACTO DIRECTO</span>
+        <h2>¿Tenés alguna consulta?</h2>
+        <p>Escribinos por encargos especiales de fragancias importadas o nicho, consultas de stock o envíos a todo el país.</p>
+
+        <div class="contact-methods">
+          <div class="contact-item">
+            <div class="contact-icon">💬</div>
+            <div>
+              <h4>WhatsApp</h4>
+              <a href="https://wa.me/5493516848721" target="_blank" rel="noopener noreferrer">+54 9 3516 84-8721</a>
+            </div>
+          </div>
+
+          <div class="contact-item">
+            <div class="contact-icon">📸</div>
+            <div>
+              <h4>Instagram</h4>
+              <a href="https://www.instagram.com/arven_pf/" target="_blank" rel="noopener noreferrer">@arven_pf</a>
+            </div>
+          </div>
+
+          <div class="contact-item">
+            <div class="contact-icon">📍</div>
+            <div>
+              <h4>Entregas y Envíos</h4>
+              <span>Córdoba Capital · Envíos a todo el país</span>
+            </div>
+          </div>
         </div>
       </div>
 
       <form class="contact-form" id="contactForm">
-        <div class="form-row">
+        <h3>Envianos un mensaje</h3>
+        <div class="form-group">
           <label for="contactName">Tu nombre</label>
-          <input type="text" id="contactName" required placeholder="Ej. Martín" />
+          <input type="text" id="contactName" placeholder="Ej. Lucas" required />
         </div>
-        <div class="form-row">
+        <div class="form-group">
           <label for="contactReason">Motivo</label>
           <select id="contactReason">
-            <option value="Asesoramiento para elegir perfume">Asesoramiento para elegir perfume</option>
-            <option value="Consultar disponibilidad de un frasco">Consultar disponibilidad de un frasco</option>
-            <option value="Consulta sobre envíos y medios de pago">Consulta sobre envíos y medios de pago</option>
+            <option value="Consulta de stock / precios">Consulta de stock / precios</option>
+            <option value="Encargo de perfume a pedido">Encargo de perfume a pedido</option>
+            <option value="Asesoramiento personalizado">Asesoramiento personalizado</option>
+            <option value="Envíos y medios de pago">Envíos y medios de pago</option>
           </select>
         </div>
-        <div class="form-row">
+        <div class="form-group">
           <label for="contactMessage">Mensaje</label>
-          <textarea id="contactMessage" rows="3" required placeholder="Contanos qué aromas te gustan o qué perfume buscás..."></textarea>
+          <textarea id="contactMessage" rows="3" placeholder="Contanos qué fragancia estás buscando..." required></textarea>
         </div>
         <button type="submit" class="btn btn-primary btn-block">Enviar consulta por WhatsApp</button>
       </form>
@@ -180,50 +234,52 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div>
-        <strong class="footer-brand">ARVEN PERFUMERÍA</strong>
-        <p>Fragancias originales importadas, nicho y árabes.</p>
+        <span class="brand-title light">ARVEN PERFUMERÍA</span>
+        <p>Fragancias importadas, árabes y de nicho 100% originales. Envíos a todo el país.</p>
       </div>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/arven_pf/" target="_blank" rel="noopener">@arven_pf</a>
-        <span>·</span>
-        <a href="https://wa.me/5493516848721" target="_blank" rel="noopener">WhatsApp</a>
+      <div class="footer-copy">
+        © 2026 Arven Perfumería. Todos los derechos reservados.
       </div>
-      <p id="secretAdminTrigger" style="user-select: none;">© 2026 Arven Perfumería. Todos los derechos reservados.</p>
     </div>
   </footer>
 
-  <!-- Modal Detalle de Perfume -->
+  <!-- Modal Detalle del Perfume + Pirámide Olfativa -->
   <div class="modal-backdrop" id="productModal">
-    <div class="modal-card">
-      <button class="modal-close" id="closeModalBtn" aria-label="Cerrar detalle">×</button>
-      <div id="modalBody"></div>
+    <div class="modal-content">
+      <button class="modal-close" id="closeModalBtn">×</button>
+      <div class="modal-body" id="modalBody">
+        <!-- Se completa dinámicamente -->
+      </div>
     </div>
   </div>
 
-  <!-- Drawer Carrito -->
-  <div class="drawer-backdrop" id="cartBackdrop"></div>
-  <aside class="cart-drawer" id="cartDrawer" aria-label="Carrito de compras">
+  <!-- Carrito Lateral (Drawer) -->
+  <div class="cart-backdrop" id="cartBackdrop"></div>
+  <aside class="cart-drawer" id="cartDrawer">
     <div class="cart-header">
       <h3>Tu Selección</h3>
-      <button class="modal-close" id="closeCartBtn" aria-label="Cerrar carrito">×</button>
+      <button class="modal-close" id="closeCartBtn">×</button>
     </div>
 
-    <div class="shipping-bar-box">
+    <!-- Barra de progreso envío gratis -->
+    <div class="shipping-progress">
       <p id="shippingText">Te faltan <strong>$120.000</strong> para envío gratis</p>
-      <div class="shipping-track">
-        <div class="shipping-fill" id="shippingBar"></div>
+      <div class="progress-track">
+        <div class="progress-fill" id="shippingBar"></div>
       </div>
     </div>
 
-    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-items" id="cartItems">
+      <!-- Items del carrito -->
+    </div>
 
     <div class="cart-footer">
-      <div class="subtotal-row">
+      <div class="cart-total-row">
         <span>Subtotal</span>
         <strong id="cartSubtotal">$0</strong>
       </div>
       <button class="btn btn-primary btn-block" id="checkoutWhatsappBtn">
-        Finalizar Pedido por WhatsApp
+        Finalizar pedido por WhatsApp
       </button>
     </div>
   </aside>
