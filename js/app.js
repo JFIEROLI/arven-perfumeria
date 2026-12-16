@@ -1,4 +1,4 @@
-// Estado de la aplicación
+let PERFUMES_DATA = [];
 let state = {
   category: "todos",
   family: "todas",
@@ -7,345 +7,373 @@ let state = {
   cart: JSON.parse(localStorage.getItem("arven_cart")) || []
 };
 
-// Formateador de moneda ARS
-const formatARS = (amount) =>
-  new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency: "ARS",
-    maximumFractionDigits: 0
-  }).format(amount);
+const FREE_SHIPPING_GOAL = 120000;
 
-// SVG dinámico del frasco según el color de cada perfume
-function getBottleSVG(color, brandName) {
+const productsGrid = document.getElementById("productsGrid");
+const searchInput = document.getElementById("searchInput");
+const sortSelect = document.getElementById("sortSelect");
+const productModal = document.getElementById("productModal");
+const modalBody = document.getElementById("modalBody");
+const cartDrawer = document.getElementById("cartDrawer");
+const cartBackdrop = document.getElementById("cartBackdrop");
+const cartItemsEl = document.getElementById("cartItems");
+const cartCountEl = document.getElementById("cartCount");
+const cartSubtotalEl = document.getElementById("cartSubtotal");
+const shippingTextEl = document.getElementById("shippingText");
+const shippingBarEl = document.getElementById("shippingBar");
+
+const formatARS = (num) => "$" + Number(num).toLocaleString("es-AR");
+
+function renderBottleSVG(bottleColor = "#1E1E1E", capColor = "#C6A87C", height = 135) {
   return `
-    <svg width="110" height="150" viewBox="0 0 110 150" fill="none">
-      <rect x="43" y="10" width="24" height="18" rx="3" fill="#1C1C1C"/>
-      <rect x="47" y="28" width="16" height="8" fill="#C6A87C"/>
-      <rect x="24" y="36" width="62" height="102" rx="10" fill="${color}" fill-opacity="0.92"/>
-      <rect x="24" y="36" width="14" height="102" rx="6" fill="#FFFFFF" fill-opacity="0.14"/>
-      <rect x="34" y="60" width="42" height="52" rx="3" fill="#FAF8F5"/>
-      <text x="55" y="79" text-anchor="middle" font-family="serif" font-size="8" font-weight="bold" fill="#141414" letter-spacing="1.5">ARVEN</text>
-      <text x="55" y="92" text-anchor="middle" font-family="sans-serif" font-size="5.5" fill="#6B665F">${brandName.toUpperCase().slice(0, 12)}</text>
-      <line x1="42" y1="100" x2="68" y2="100" stroke="#C6A87C" stroke-width="1"/>
+    <svg height="${height}" viewBox="0 0 100 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="38" y="10" width="24" height="22" rx="3" fill="${capColor}"/>
+      <rect x="42" y="32" width="16" height="8" fill="#B89B6E"/>
+      <rect x="20" y="40" width="60" height="106" rx="10" fill="${bottleColor}"/>
+      <rect x="24" y="44" width="10" height="98" rx="4" fill="rgba(255,255,255,0.14)"/>
+      <rect x="30" y="68" width="40" height="46" rx="4" fill="#FAF8F5" fill-opacity="0.92"/>
+      <text x="50" y="88" text-anchor="middle" fill="#141414" font-family="Georgia, serif" font-size="8" font-weight="bold" letter-spacing="1.5">ARVEN</text>
+      <line x1="36" y1="95" x2="64" y2="95" stroke="#C6A87C" stroke-width="1"/>
+      <text x="50" y="105" text-anchor="middle" fill="#6B665F" font-family="sans-serif" font-size="5.5" letter-spacing="1">PARFUM</text>
     </svg>
   `;
 }
 
-// Renderizado del catálogo filtrado
+function renderProductVisual(p, isModal = false) {
+  if (p.imageUrl) {
+    return `<img src="${p.imageUrl}" alt="${p.name}" class="${isModal ? "modal-real-img" : "product-real-img"}" />`;
+  }
+  return renderBottleSVG(p.bottleColor, p.capColor, isModal ? 190 : 135);
+}
+
+// Cargar catálogo desde Supabase
+async function loadCatalogFromSupabase() {
+  productsGrid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:40px; color:#6B665F;">Cargando catálogo...</p>`;
+
+  try {
+    if (typeof window.supabase !== "undefined" && SUPABASE_URL && SUPABASE_KEY) {
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const { data, error } = await sb
+        .from("perfumes")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!error && data && data.length > 0) {
+        PERFUMES_DATA = data.map((item) => ({
+          id: item.id,
+          name: item.name,
+          house: item.house,
+          category: item.category,
+          family: item.family,
+          tag: item.tag || "Original · Sellado",
+          inStock: item.in_stock,
+          imageUrl: item.image_url || "",
+          bottleColor: item.bottle_color || "#1E1E1E",
+          capColor: item.cap_color || "#C6A87C",
+          description: item.description || "",
+          notes: {
+            top: item.notes_top || "Consultar notas",
+            heart: item.notes_heart || "Consultar notas",
+            base: item.notes_base || "Consultar notas"
+          },
+          sizes: Array.isArray(item.sizes) && item.sizes.length > 0
+            ? item.sizes
+            : [{ ml: "100 ml", price: 100000 }]
+        }));
+        renderProducts();
+        return;
+      }
+    }
+  } catch (err) {
+    console.warn("Usando catálogo de respaldo:", err);
+  }
+
+  PERFUMES_DATA = FALLBACK_PERFUMES;
+  renderProducts();
+}
+
 function renderProducts() {
-  const grid = document.getElementById("productsGrid");
-
-  let filtered = PERFUMES_DATA.filter((item) => {
-    const matchCategory = state.category === "todos" || item.category === state.category;
-    const matchFamily = state.family === "todas" || item.family === state.family;
-    const q = state.search.toLowerCase();
+  let filtered = PERFUMES_DATA.filter((p) => {
+    const matchCat = state.category === "todos" || p.category === state.category;
+    const matchFam = state.family === "todas" || p.family === state.family;
+    const q = state.search.toLowerCase().trim();
     const matchSearch =
-      item.name.toLowerCase().includes(q) ||
-      item.house.toLowerCase().includes(q) ||
-      item.notes.top.toLowerCase().includes(q) ||
-      item.notes.heart.toLowerCase().includes(q) ||
-      item.notes.base.toLowerCase().includes(q);
-
-    return matchCategory && matchFamily && matchSearch;
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.house.toLowerCase().includes(q) ||
+      p.notes.top.toLowerCase().includes(q) ||
+      p.notes.heart.toLowerCase().includes(q) ||
+      p.notes.base.toLowerCase().includes(q);
+    return matchCat && matchFam && matchSearch;
   });
 
   if (state.sort === "price-asc") {
-    filtered.sort((a, b) => a.prices["100ml"] - b.prices["100ml"]);
+    filtered.sort((a, b) => a.sizes[0].price - b.sizes[0].price);
   } else if (state.sort === "price-desc") {
-    filtered.sort((a, b) => b.prices["100ml"] - a.prices["100ml"]);
+    filtered.sort((a, b) => b.sizes[0].price - a.sizes[0].price);
   }
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color: var(--text-muted); padding: 40px 0;">No encontramos fragancias con esos filtros. Probá con otra búsqueda.</p>`;
+    productsGrid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:40px; color:#6B665F;">No encontramos fragancias con esos filtros. Probá limpiar la búsqueda.</p>`;
     return;
   }
 
-  grid.innerHTML = filtered
-    .map((perfume) => {
-      const inStock = perfume.stock > 0;
+  productsGrid.innerHTML = filtered
+    .map((p) => {
+      const baseSize = p.sizes[0];
+      const hasMultiple = p.sizes.length > 1;
       return `
-      <article class="product-card">
-        <div class="product-visual" onclick="openProductModal('${perfume.id}')">
-          <span class="product-tag">${perfume.category}</span>
-          <span class="stock-badge ${inStock ? "" : "out"}">
-            ${inStock ? `Stock: ${perfume.stock}` : "Agotado"}
-          </span>
-          ${getBottleSVG(perfume.bottleColor, perfume.house)}
-        </div>
-        <div class="product-info">
-          <span class="product-house">${perfume.house}</span>
-          <h3 class="product-name" onclick="openProductModal('${perfume.id}')">${perfume.name}</h3>
-          <p class="product-notes">${perfume.notes.top}</p>
-          <div class="product-price-row">
-            <span class="price-label">Decant desde ${formatARS(perfume.prices["Decant 5ml"])}</span>
-            <span class="product-price">${formatARS(perfume.prices["100ml"])}</span>
+        <article class="product-card">
+          <div class="product-visual" onclick="openProductModal('${p.id}')">
+            <span class="product-tag">${p.tag}</span>
+            <span class="stock-badge ${p.inStock ? "" : "out"}">
+              ${p.inStock ? "En stock" : "Agotado"}
+            </span>
+            ${renderProductVisual(p, false)}
           </div>
-          <div class="card-actions">
-            <button class="btn btn-secondary btn-sm" onclick="openProductModal('${perfume.id}')">
-              Ver notas
-            </button>
-            <button class="btn btn-primary btn-sm" ${!inStock ? "disabled style='opacity:0.5;cursor:not-allowed'" : ""} onclick="addToCart('${perfume.id}', '100ml')">
-              ${inStock ? "Agregar 100ml" : "Sin stock"}
-            </button>
+          <div class="product-info">
+            <span class="product-house">${p.house}</span>
+            <h3 class="product-name" onclick="openProductModal('${p.id}')">${p.name}</h3>
+            <p class="product-notes">${p.notes.top} · ${p.notes.base}</p>
+            <div class="product-price-row">
+              <span class="price-label">${hasMultiple ? "Desde" : "Frasco"} ${baseSize.ml}</span>
+              <span class="product-price">${formatARS(baseSize.price)}</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-secondary btn-sm" onclick="openProductModal('${p.id}')">Ver Notas</button>
+              <button class="btn btn-primary btn-sm" ${!p.inStock ? "disabled style='opacity:0.5;cursor:not-allowed'" : ""} onclick="addToCart('${p.id}', 0)">
+                ${p.inStock ? "+ Agregar" : "Sin stock"}
+              </button>
+            </div>
           </div>
-        </div>
-      </article>
-    `;
+        </article>
+      `;
     })
     .join("");
 }
 
-// Modal de detalle y selector de tamaño
-let selectedModalSize = "100ml";
+let selectedSizeIndex = 0;
 
-function openProductModal(id) {
-  const perfume = PERFUMES_DATA.find((p) => p.id === id);
-  if (!perfume) return;
-
-  selectedModalSize = "100ml";
-  const modal = document.getElementById("productModal");
-  const body = document.getElementById("modalBody");
-  const sizes = Object.keys(perfume.prices);
+function openProductModal(productId) {
+  const p = PERFUMES_DATA.find((item) => item.id === productId);
+  if (!p) return;
+  selectedSizeIndex = 0;
 
   const renderModalContent = () => {
-    const currentPrice = perfume.prices[selectedModalSize];
-    body.innerHTML = `
+    const activeSize = p.sizes[selectedSizeIndex];
+    modalBody.innerHTML = `
       <div class="modal-grid">
         <div class="modal-bottle-box">
-          ${getBottleSVG(perfume.bottleColor, perfume.house)}
-          <small style="margin-top:10px; color:var(--text-muted)">${perfume.concentration}</small>
+          ${renderProductVisual(p, true)}
         </div>
         <div>
-          <span class="product-house">${perfume.house} · ${perfume.family}</span>
-          <h2 style="font-family:var(--font-serif); font-size:2rem; margin:4px 0 8px;">${perfume.name}</h2>
-          <p style="font-size:0.9rem; color:var(--text-muted);">${perfume.description}</p>
+          <span class="product-house">${p.house} · ${p.category}</span>
+          <h2 style="font-family:var(--font-serif); font-size:2rem; margin:4px 0 10px;">${p.name}</h2>
+          <p style="font-size:0.9rem; color:var(--text-muted);">${p.description}</p>
 
           <div class="pyramid-box">
-            <div class="pyramid-row"><strong>Salida:</strong> ${perfume.notes.top}</div>
-            <div class="pyramid-row"><strong>Corazón:</strong> ${perfume.notes.heart}</div>
-            <div class="pyramid-row"><strong>Fondo:</strong> ${perfume.notes.base}</div>
+            <div class="pyramid-row"><strong>Salida:</strong> ${p.notes.top}</div>
+            <div class="pyramid-row"><strong>Corazón:</strong> ${p.notes.heart}</div>
+            <div class="pyramid-row"><strong>Fondo:</strong> ${p.notes.base}</div>
           </div>
 
-          <label style="font-size:0.8rem; font-weight:600;">Seleccioná presentación:</label>
+          <label style="font-size:0.8rem; font-weight:600; display:block;">Elegí tu presentación:</label>
           <div class="size-selector">
-            ${sizes
+            ${p.sizes
               .map(
-                (sz) => `
-              <button class="size-option ${sz === selectedModalSize ? "active" : ""}" data-size="${sz}">
-                <strong>${sz}</strong>
-                <span>${formatARS(perfume.prices[sz])}</span>
+                (s, idx) => `
+              <button type="button" class="size-option ${idx === selectedSizeIndex ? "active" : ""}" onclick="selectModalSize('${p.id}', ${idx})">
+                <strong>${s.ml}</strong>
+                <span>${formatARS(s.price)}</span>
               </button>
             `
               )
               .join("")}
           </div>
 
-          <button class="btn btn-primary btn-block" id="modalAddBtn" ${perfume.stock === 0 ? "disabled" : ""}>
-            ${perfume.stock > 0 ? `Agregar al carrito · ${formatARS(currentPrice)}` : "Sin stock disponible"}
+          <button class="btn btn-primary btn-block" ${!p.inStock ? "disabled style='opacity:0.5;cursor:not-allowed'" : ""} onclick="addToCart('${p.id}', ${selectedSizeIndex}); closeProductModal();">
+            ${p.inStock ? `Agregar al carrito — ${formatARS(activeSize.price)}` : "Producto agotado"}
           </button>
         </div>
       </div>
     `;
-
-    body.querySelectorAll(".size-option").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedModalSize = btn.dataset.size;
-        renderModalContent();
-      });
-    });
-
-    const addBtn = document.getElementById("modalAddBtn");
-    if (addBtn && perfume.stock > 0) {
-      addBtn.addEventListener("click", () => {
-        addToCart(perfume.id, selectedModalSize);
-        modal.classList.remove("open");
-      });
-    }
   };
 
   renderModalContent();
-  modal.classList.add("open");
+  productModal.classList.add("open");
 }
 
-// Lógica del Carrito
+window.selectModalSize = (productId, idx) => {
+  selectedSizeIndex = idx;
+  const p = PERFUMES_DATA.find((item) => item.id === productId);
+  if (!p) return;
+  const activeSize = p.sizes[selectedSizeIndex];
+
+  document.querySelectorAll(".size-option").forEach((el, i) => {
+    el.classList.toggle("active", i === idx);
+  });
+  const addBtn = modalBody.querySelector(".btn-primary");
+  if (p.inStock) {
+    addBtn.textContent = `Agregar al carrito — ${formatARS(activeSize.price)}`;
+  }
+};
+
+function closeProductModal() {
+  productModal.classList.remove("open");
+}
+
 function saveCart() {
   localStorage.setItem("arven_cart", JSON.stringify(state.cart));
-  renderCart();
+  updateCartUI();
 }
 
-function addToCart(perfumeId, size) {
-  const perfume = PERFUMES_DATA.find((p) => p.id === perfumeId);
-  if (!perfume || perfume.stock === 0) return;
+window.addToCart = (productId, sizeIdx = 0) => {
+  const p = PERFUMES_DATA.find((item) => item.id === productId);
+  if (!p || !p.inStock) return;
+  const sizeObj = p.sizes[sizeIdx] || p.sizes[0];
+  const cartKey = `${p.id}_${sizeObj.ml}`;
 
-  const existingIndex = state.cart.findIndex(
-    (item) => item.id === perfumeId && item.size === size
-  );
-
-  if (existingIndex > -1) {
-    state.cart[existingIndex].qty += 1;
+  const existing = state.cart.find((item) => item.key === cartKey);
+  if (existing) {
+    existing.qty += 1;
   } else {
     state.cart.push({
-      id: perfume.id,
-      name: perfume.name,
-      house: perfume.house,
-      size,
-      price: perfume.prices[size],
+      key: cartKey,
+      name: p.name,
+      house: p.house,
+      ml: sizeObj.ml,
+      price: sizeObj.price,
       qty: 1
     });
   }
-
   saveCart();
   openCart();
-}
+};
 
-function updateQty(index, delta) {
-  state.cart[index].qty += delta;
-  if (state.cart[index].qty <= 0) {
-    state.cart.splice(index, 1);
+window.changeQty = (key, delta) => {
+  const idx = state.cart.findIndex((i) => i.key === key);
+  if (idx === -1) return;
+  state.cart[idx].qty += delta;
+  if (state.cart[idx].qty <= 0) {
+    state.cart.splice(idx, 1);
   }
   saveCart();
-}
+};
 
-function renderCart() {
-  const container = document.getElementById("cartItems");
-  const countBadge = document.getElementById("cartCount");
-  const subtotalEl = document.getElementById("cartSubtotal");
-  const shippingText = document.getElementById("shippingText");
-  const shippingBar = document.getElementById("shippingBar");
+function updateCartUI() {
+  const totalItems = state.cart.reduce((acc, i) => acc + i.qty, 0);
+  const subtotal = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
 
-  const totalItems = state.cart.reduce((acc, item) => acc + item.qty, 0);
-  const subtotal = state.cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+  cartCountEl.textContent = totalItems;
+  cartSubtotalEl.textContent = formatARS(subtotal);
 
-  countBadge.textContent = totalItems;
-  subtotalEl.textContent = formatARS(subtotal);
-
-  // Barra de envío gratis
-  const remaining = STORE_CONFIG.freeShippingThreshold - subtotal;
-  const pct = Math.min(100, (subtotal / STORE_CONFIG.freeShippingThreshold) * 100);
-  shippingBar.style.width = `${pct}%`;
-
-  if (remaining <= 0) {
-    shippingText.innerHTML = `¡Tenés <strong>Envío Gratis</strong> en tu pedido!`;
+  const pct = Math.min(100, (subtotal / FREE_SHIPPING_GOAL) * 100);
+  shippingBarEl.style.width = `${pct}%`;
+  if (subtotal >= FREE_SHIPPING_GOAL) {
+    shippingTextEl.innerHTML = `¡Genial! Tenés <strong>ENVÍO GRATIS</strong> incluido`;
   } else {
-    shippingText.innerHTML = `Te faltan <strong>${formatARS(remaining)}</strong> para envío gratis`;
+    shippingTextEl.innerHTML = `Te faltan <strong>${formatARS(FREE_SHIPPING_GOAL - subtotal)}</strong> para envío gratis`;
   }
 
   if (state.cart.length === 0) {
-    container.innerHTML = `<p style="text-align:center; color:var(--text-muted); margin-top:40px;">Tu selección está vacía.</p>`;
+    cartItemsEl.innerHTML = `<p style="text-align:center; color:#6B665F; margin-top:40px;">Tu carrito está vacío.<br>Explorá el catálogo para agregar fragancias.</p>`;
     return;
   }
 
-  container.innerHTML = state.cart
+  cartItemsEl.innerHTML = state.cart
     .map(
-      (item, idx) => `
-    <div class="cart-item">
-      <div class="cart-item-info">
-        <h4>${item.name}</h4>
-        <small>${item.house} · ${item.size}</small>
-        <strong>${formatARS(item.price * item.qty)}</strong>
+      (item) => `
+      <div class="cart-item">
+        <div class="cart-item-info">
+          <h4>${item.name}</h4>
+          <small>${item.house} · ${item.ml}</small>
+          <strong>${formatARS(item.price * item.qty)}</strong>
+        </div>
+        <div class="qty-controls">
+          <button class="qty-btn" onclick="changeQty('${item.key}', -1)">−</button>
+          <span>${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty('${item.key}', 1)">+</button>
+        </div>
       </div>
-      <div class="qty-controls">
-        <button class="qty-btn" onclick="updateQty(${idx}, -1)">-</button>
-        <span>${item.qty}</span>
-        <button class="qty-btn" onclick="updateQty(${idx}, 1)">+</button>
-      </div>
-    </div>
-  `
+    `
     )
     .join("");
 }
 
 function openCart() {
-  document.getElementById("cartDrawer").classList.add("open");
-  document.getElementById("cartBackdrop").classList.add("open");
+  cartDrawer.classList.add("open");
+  cartBackdrop.classList.add("open");
 }
 
 function closeCart() {
-  document.getElementById("cartDrawer").classList.remove("open");
-  document.getElementById("cartBackdrop").classList.remove("open");
+  cartDrawer.classList.remove("open");
+  cartBackdrop.classList.remove("open");
 }
 
-// Envío de pedido por WhatsApp
-function sendOrderToWhatsApp() {
-  if (state.cart.length === 0) return;
-
-  const lines = state.cart.map(
-    (item) => `• ${item.qty}x ${item.name} (${item.house}) - ${item.size}: ${formatARS(item.price * item.qty)}`
-  );
-  const subtotal = state.cart.reduce((acc, item) => acc + item.price * item.qty, 0);
-
-  const message = `Hola *${STORE_CONFIG.name}*! Quisiera realizar el siguiente pedido:\n\n${lines.join(
-    "\n"
-  )}\n\n*Total estimado:* ${formatARS(subtotal)}\n¿Me confirman disponibilidad y medios de pago?`;
-
-  const url = `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
-  window.open(url, "_blank");
-}
-
-// Eventos iniciales
-document.addEventListener("DOMContentLoaded", () => {
-  renderProducts();
-  renderCart();
-
-  // Filtros de categoría
-  document.querySelectorAll("#categoryFilters .chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#categoryFilters .chip").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.category = btn.dataset.category;
-      renderProducts();
-    });
-  });
-
-  // Filtros de familia olfativa
-  document.querySelectorAll("#familyFilters .chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#familyFilters .chip").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.family = btn.dataset.family;
-      renderProducts();
-    });
-  });
-
-  // Buscador y ordenamiento
-  document.getElementById("searchInput").addEventListener("input", (e) => {
-    state.search = e.target.value;
+document.querySelectorAll("#categoryFilters .chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#categoryFilters .chip").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.category = btn.dataset.category;
     renderProducts();
   });
-
-  document.getElementById("sortSelect").addEventListener("change", (e) => {
-    state.sort = e.target.value;
-    renderProducts();
-  });
-
-  // Modal y Carrito
-  document.getElementById("closeModalBtn").addEventListener("click", () => {
-    document.getElementById("productModal").classList.remove("open");
-  });
-
-  document.getElementById("openCartBtn").addEventListener("click", openCart);
-  document.getElementById("closeCartBtn").addEventListener("click", closeCart);
-  document.getElementById("cartBackdrop").addEventListener("click", closeCart);
-  document.getElementById("checkoutWhatsappBtn").addEventListener("click", sendOrderToWhatsApp);
-
-  // Botón Asesor Olfativo
-  document.getElementById("advisorWhatsappBtn").addEventListener("click", () => {
-    const msg = `Hola *${STORE_CONFIG.name}*! Me gustaría recibir asesoramiento para elegir un perfume.`;
-    window.open(`https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank");
-  });
-
-  // Formulario de Contacto -> WhatsApp
-  const contactForm = document.getElementById("contactForm");
-  if (contactForm) {
-    contactForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = document.getElementById("contactName").value.trim();
-      const reason = document.getElementById("contactReason").value;
-      const message = document.getElementById("contactMessage").value.trim();
-
-      const text = `Hola *${STORE_CONFIG.name}*! Soy *${name}*.\n*Motivo:* ${reason}\n*Consulta:* ${message}`;
-      window.open(`https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(text)}`, "_blank");
-      contactForm.reset();
-    });
-  }
 });
+
+document.querySelectorAll("#familyFilters .chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#familyFilters .chip").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.family = btn.dataset.family;
+    renderProducts();
+  });
+});
+
+searchInput.addEventListener("input", (e) => {
+  state.search = e.target.value;
+  renderProducts();
+});
+
+sortSelect.addEventListener("change", (e) => {
+  state.sort = e.target.value;
+  renderProducts();
+});
+
+document.getElementById("closeModalBtn").addEventListener("click", closeProductModal);
+productModal.addEventListener("click", (e) => {
+  if (e.target === productModal) closeProductModal();
+});
+
+document.getElementById("openCartBtn").addEventListener("click", openCart);
+document.getElementById("closeCartBtn").addEventListener("click", closeCart);
+cartBackdrop.addEventListener("click", closeCart);
+
+document.getElementById("checkoutWhatsappBtn").addEventListener("click", () => {
+  if (state.cart.length === 0) return;
+  const subtotal = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+  const lines = state.cart.map((i) => `• ${i.qty}x ${i.name} (${i.ml}) - ${formatARS(i.price * i.qty)}`);
+  const msg = `Hola *Arven Perfumería*! Quiero realizar el siguiente pedido:\n\n${lines.join("\n")}\n\n*Total:* ${formatARS(subtotal)}\n\n¿Me confirman disponibilidad y medios de pago?`;
+  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+});
+
+document.getElementById("advisorWhatsappBtn").addEventListener("click", () => {
+  const msg = "Hola *Arven Perfumería*! Me gustaría recibir asesoramiento personalizado para elegir un perfume.";
+  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+});
+
+const contactForm = document.getElementById("contactForm");
+if (contactForm) {
+  contactForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("contactName").value.trim();
+    const reason = document.getElementById("contactReason").value;
+    const message = document.getElementById("contactMessage").value.trim();
+
+    const text = `Hola *Arven Perfumería*! Soy *${name}*.\n*Motivo:* ${reason}\n*Consulta:* ${message}`;
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank");
+    contactForm.reset();
+  });
+}
+
+// Inicializar
+loadCatalogFromSupabase();
+updateCartUI();
