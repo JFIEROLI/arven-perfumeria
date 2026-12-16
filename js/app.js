@@ -753,4 +753,3 @@ window.liveDeletePerfume = async (id, name) => {
 loadSiteSettings();
 loadCatalogFromSupabase();
 updateCartUI();
-checkLiveSession();
