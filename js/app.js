@@ -1,4 +1,13 @@
 let PERFUMES_DATA = [];
+let ACTIVE_WHATSAPP = typeof WHATSAPP_NUMBER !== "undefined" ? WHATSAPP_NUMBER : "5493516848721";
+let FREE_SHIPPING_GOAL = 120000;
+let isEditMode = false;
+let sbClient = null;
+
+if (typeof window.supabase !== "undefined" && typeof SUPABASE_URL !== "undefined" && SUPABASE_URL && SUPABASE_KEY) {
+  sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+}
+
 let state = {
   category: "todos",
   family: "todas",
@@ -6,8 +15,6 @@ let state = {
   sort: "featured",
   cart: JSON.parse(localStorage.getItem("arven_cart")) || []
 };
-
-const FREE_SHIPPING_GOAL = 120000;
 
 const productsGrid = document.getElementById("productsGrid");
 const searchInput = document.getElementById("searchInput");
@@ -23,6 +30,74 @@ const shippingTextEl = document.getElementById("shippingText");
 const shippingBarEl = document.getElementById("shippingBar");
 
 const formatARS = (num) => "$" + Number(num).toLocaleString("es-AR");
+
+function applyColorsToPage(bg, dark, gold) {
+  const root = document.documentElement;
+  if (bg) {
+    root.style.setProperty("--bg-primary", bg);
+    root.style.setProperty("--bg", bg);
+    document.body.style.backgroundColor = bg;
+  }
+  if (dark) {
+    root.style.setProperty("--text-primary", dark);
+    root.style.setProperty("--accent-dark", dark);
+    root.style.setProperty("--dark", dark);
+  }
+  if (gold) {
+    root.style.setProperty("--accent-gold", gold);
+    root.style.setProperty("--gold", gold);
+  }
+}
+
+// Cargar configuración visual y textos desde Supabase
+async function loadSiteSettings() {
+  if (!sbClient) return;
+  try {
+    const { data, error } = await sbClient.from("site_settings").select("*").eq("id", 1).single();
+    if (error || !data) return;
+
+    applyColorsToPage(data.color_bg, data.color_dark, data.color_gold);
+
+    const eyebrowEl = document.getElementById("editableHeroEyebrow");
+    const titleEl = document.getElementById("editableHeroTitle");
+    const subtitleEl = document.getElementById("editableHeroSubtitle");
+    const topBarEl = document.getElementById("editableTopBar");
+
+    if (eyebrowEl && data.hero_eyebrow) eyebrowEl.textContent = data.hero_eyebrow;
+    if (titleEl && data.hero_title) titleEl.textContent = data.hero_title;
+    if (subtitleEl && data.hero_subtitle) subtitleEl.textContent = data.hero_subtitle;
+    if (topBarEl && data.top_bar) topBarEl.textContent = data.top_bar;
+
+    if (data.free_shipping_goal) {
+      FREE_SHIPPING_GOAL = Number(data.free_shipping_goal);
+      updateCartUI();
+    }
+
+    if (data.whatsapp_number) {
+      ACTIVE_WHATSAPP = data.whatsapp_number;
+      document.querySelectorAll('a[href*="wa.me"]').forEach((a) => {
+        a.href = `https://wa.me/${ACTIVE_WHATSAPP}`;
+      });
+    }
+
+    if (data.instagram_handle) {
+      document.querySelectorAll('a[href*="instagram.com"]').forEach((a) => {
+        a.href = `https://www.instagram.com/${data.instagram_handle}/`;
+        if (a.textContent.includes("@")) a.textContent = `@${data.instagram_handle}`;
+      });
+    }
+
+    // Sincronizar inputs del editor en vivo
+    document.getElementById("liveColorBg").value = data.color_bg || "#FAF8F5";
+    document.getElementById("liveColorDark").value = data.color_dark || "#141414";
+    document.getElementById("liveColorGold").value = data.color_gold || "#C6A87C";
+    document.getElementById("liveShippingInput").value = data.free_shipping_goal || 120000;
+    document.getElementById("liveWhatsappInput").value = data.whatsapp_number || "5493516848721";
+    document.getElementById("liveInstagramInput").value = data.instagram_handle || "arven_pf";
+  } catch (err) {
+    console.warn("Usando configuración visual por defecto:", err);
+  }
+}
 
 function renderBottleSVG(bottleColor = "#1E1E1E", capColor = "#C6A87C", height = 135) {
   return `
@@ -51,9 +126,8 @@ async function loadCatalogFromSupabase() {
   productsGrid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:40px; color:#6B665F;">Cargando catálogo...</p>`;
 
   try {
-    if (typeof window.supabase !== "undefined" && SUPABASE_URL && SUPABASE_KEY) {
-      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      const { data, error } = await sb
+    if (sbClient) {
+      const { data, error } = await sbClient
         .from("perfumes")
         .select("*")
         .order("created_at", { ascending: false });
@@ -88,7 +162,7 @@ async function loadCatalogFromSupabase() {
     console.warn("Usando catálogo de respaldo:", err);
   }
 
-  PERFUMES_DATA = FALLBACK_PERFUMES;
+  PERFUMES_DATA = typeof FALLBACK_PERFUMES !== "undefined" ? FALLBACK_PERFUMES : [];
   renderProducts();
 }
 
@@ -114,7 +188,7 @@ function renderProducts() {
   }
 
   if (filtered.length === 0) {
-    productsGrid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:40px; color:#6B665F;">No encontramos fragancias con esos filtros. Probá limpiar la búsqueda.</p>`;
+    productsGrid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:40px; color:#6B665F;">No encontramos fragancias con esos filtros.</p>`;
     return;
   }
 
@@ -122,6 +196,22 @@ function renderProducts() {
     .map((p) => {
       const baseSize = p.sizes[0];
       const hasMultiple = p.sizes.length > 1;
+      const isFallback = String(p.id).includes("-") && p.id.length < 30;
+
+      const adminControls = isEditMode
+        ? `
+          <div class="card-admin-bar">
+            <button type="button" class="card-admin-btn" onclick="openLivePerfumeModal('${p.id}')">✏️ Editar</button>
+            ${!isFallback ? `
+              <button type="button" class="card-admin-btn" onclick="liveToggleStock('${p.id}', ${p.inStock})">
+                ${p.inStock ? "Agotar" : "Activar"}
+              </button>
+              <button type="button" class="card-admin-btn del" onclick="liveDeletePerfume('${p.id}', '${p.name.replace(/'/g, "")}')">🗑️</button>
+            ` : `<span style="font-size:0.7rem;color:#6B665F;">Ejemplo</span>`}
+          </div>
+        `
+        : "";
+
       return `
         <article class="product-card">
           <div class="product-visual" onclick="openProductModal('${p.id}')">
@@ -145,6 +235,7 @@ function renderProducts() {
                 ${p.inStock ? "+ Agregar" : "Sin stock"}
               </button>
             </div>
+            ${adminControls}
           </div>
         </article>
       `;
@@ -159,47 +250,44 @@ function openProductModal(productId) {
   if (!p) return;
   selectedSizeIndex = 0;
 
-  const renderModalContent = () => {
-    const activeSize = p.sizes[selectedSizeIndex];
-    modalBody.innerHTML = `
-      <div class="modal-grid">
-        <div class="modal-bottle-box">
-          ${renderProductVisual(p, true)}
-        </div>
-        <div>
-          <span class="product-house">${p.house} · ${p.category}</span>
-          <h2 style="font-family:var(--font-serif); font-size:2rem; margin:4px 0 10px;">${p.name}</h2>
-          <p style="font-size:0.9rem; color:var(--text-muted);">${p.description}</p>
-
-          <div class="pyramid-box">
-            <div class="pyramid-row"><strong>Salida:</strong> ${p.notes.top}</div>
-            <div class="pyramid-row"><strong>Corazón:</strong> ${p.notes.heart}</div>
-            <div class="pyramid-row"><strong>Fondo:</strong> ${p.notes.base}</div>
-          </div>
-
-          <label style="font-size:0.8rem; font-weight:600; display:block;">Elegí tu presentación:</label>
-          <div class="size-selector">
-            ${p.sizes
-              .map(
-                (s, idx) => `
-              <button type="button" class="size-option ${idx === selectedSizeIndex ? "active" : ""}" onclick="selectModalSize('${p.id}', ${idx})">
-                <strong>${s.ml}</strong>
-                <span>${formatARS(s.price)}</span>
-              </button>
-            `
-              )
-              .join("")}
-          </div>
-
-          <button class="btn btn-primary btn-block" ${!p.inStock ? "disabled style='opacity:0.5;cursor:not-allowed'" : ""} onclick="addToCart('${p.id}', ${selectedSizeIndex}); closeProductModal();">
-            ${p.inStock ? `Agregar al carrito — ${formatARS(activeSize.price)}` : "Producto agotado"}
-          </button>
-        </div>
+  const activeSize = p.sizes[selectedSizeIndex];
+  modalBody.innerHTML = `
+    <div class="modal-grid">
+      <div class="modal-bottle-box">
+        ${renderProductVisual(p, true)}
       </div>
-    `;
-  };
+      <div>
+        <span class="product-house">${p.house} · ${p.category}</span>
+        <h2 style="font-family:var(--font-serif); font-size:2rem; margin:4px 0 10px;">${p.name}</h2>
+        <p style="font-size:0.9rem; color:var(--text-muted);">${p.description}</p>
 
-  renderModalContent();
+        <div class="pyramid-box">
+          <div class="pyramid-row"><strong>Salida:</strong> ${p.notes.top}</div>
+          <div class="pyramid-row"><strong>Corazón:</strong> ${p.notes.heart}</div>
+          <div class="pyramid-row"><strong>Fondo:</strong> ${p.notes.base}</div>
+        </div>
+
+        <label style="font-size:0.8rem; font-weight:600; display:block;">Elegí tu presentación:</label>
+        <div class="size-selector">
+          ${p.sizes
+            .map(
+              (s, idx) => `
+            <button type="button" class="size-option ${idx === selectedSizeIndex ? "active" : ""}" onclick="selectModalSize('${p.id}', ${idx})">
+              <strong>${s.ml}</strong>
+              <span>${formatARS(s.price)}</span>
+            </button>
+          `
+            )
+            .join("")}
+        </div>
+
+        <button class="btn btn-primary btn-block" ${!p.inStock ? "disabled style='opacity:0.5;cursor:not-allowed'" : ""} onclick="addToCart('${p.id}', ${selectedSizeIndex}); closeProductModal();">
+          ${p.inStock ? `Agregar al carrito — ${formatARS(activeSize.price)}` : "Producto agotado"}
+        </button>
+      </div>
+    </div>
+  `;
+
   productModal.classList.add("open");
 }
 
@@ -352,12 +440,12 @@ document.getElementById("checkoutWhatsappBtn").addEventListener("click", () => {
   const subtotal = state.cart.reduce((acc, i) => acc + i.price * i.qty, 0);
   const lines = state.cart.map((i) => `• ${i.qty}x ${i.name} (${i.ml}) - ${formatARS(i.price * i.qty)}`);
   const msg = `Hola *Arven Perfumería*! Quiero realizar el siguiente pedido:\n\n${lines.join("\n")}\n\n*Total:* ${formatARS(subtotal)}\n\n¿Me confirman disponibilidad y medios de pago?`;
-  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+  window.open(`https://wa.me/${ACTIVE_WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
 });
 
 document.getElementById("advisorWhatsappBtn").addEventListener("click", () => {
   const msg = "Hola *Arven Perfumería*! Me gustaría recibir asesoramiento personalizado para elegir un perfume.";
-  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+  window.open(`https://wa.me/${ACTIVE_WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
 });
 
 const contactForm = document.getElementById("contactForm");
@@ -369,31 +457,300 @@ if (contactForm) {
     const message = document.getElementById("contactMessage").value.trim();
 
     const text = `Hola *Arven Perfumería*! Soy *${name}*.\n*Motivo:* ${reason}\n*Consulta:* ${message}`;
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank");
+    window.open(`https://wa.me/${ACTIVE_WHATSAPP}?text=${encodeURIComponent(text)}`, "_blank");
     contactForm.reset();
   });
 }
 
-// Acceso secreto al panel Admin (3 toques rápidos en el copyright del footer)
+// =========================================================
+// MODO EDICIÓN VISUAL EN VIVO (INLINE EDITOR)
+// =========================================================
+const liveLoginModal = document.getElementById("liveLoginModal");
+const liveEditorBar = document.getElementById("liveEditorBar");
+const liveDesignDrawer = document.getElementById("liveDesignDrawer");
+const livePerfumeModal = document.getElementById("livePerfumeModal");
+
+const editableIds = [
+  "editableTopBar",
+  "editableHeroEyebrow",
+  "editableHeroTitle",
+  "editableHeroSubtitle"
+];
+
+function enableLiveEditUI() {
+  isEditMode = true;
+  liveEditorBar.classList.remove("hidden");
+  editableIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.contentEditable = "true";
+      el.classList.add("live-editable-active");
+    }
+  });
+  renderProducts();
+}
+
+function disableLiveEditUI() {
+  isEditMode = false;
+  liveEditorBar.classList.add("hidden");
+  liveDesignDrawer.classList.add("hidden");
+  editableIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.contentEditable = "false";
+      el.classList.remove("live-editable-active");
+    }
+  });
+  renderProducts();
+}
+
+// Verificar si ya hay sesión abierta al entrar
+async function checkLiveSession() {
+  if (!sbClient) return;
+  const { data: { session } } = await sbClient.auth.getSession();
+  if (session) enableLiveEditUI();
+}
+
+// 3 toques rápidos en el copyright del footer abre el login en vivo
 const secretTrigger = document.getElementById("secretAdminTrigger");
 if (secretTrigger) {
   let tapCount = 0;
   let tapTimer = null;
 
-  secretTrigger.addEventListener("click", () => {
+  secretTrigger.addEventListener("click", async () => {
     tapCount++;
     clearTimeout(tapTimer);
     if (tapCount === 3) {
       tapCount = 0;
-      window.location.href = "admin.html";
+      if (isEditMode) return;
+      if (sbClient) {
+        const { data: { session } } = await sbClient.auth.getSession();
+        if (session) {
+          enableLiveEditUI();
+          return;
+        }
+      }
+      liveLoginModal.classList.add("open");
     } else {
-      tapTimer = setTimeout(() => {
-        tapCount = 0;
-      }, 800);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 800);
     }
   });
 }
 
-// Inicializar
+document.getElementById("closeLiveLoginBtn").addEventListener("click", () => {
+  liveLoginModal.classList.remove("open");
+});
+
+document.getElementById("liveLoginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById("liveLoginError");
+  errEl.style.display = "none";
+
+  const email = document.getElementById("liveLoginEmail").value.trim();
+  const password = document.getElementById("liveLoginPass").value;
+
+  const { error } = await sbClient.auth.signInWithPassword({ email, password });
+  if (error) {
+    errEl.textContent = "Email o contraseña incorrectos.";
+    errEl.style.display = "block";
+  } else {
+    liveLoginModal.classList.remove("open");
+    enableLiveEditUI();
+  }
+});
+
+// Salir del modo edición
+document.getElementById("liveLogoutBtn").addEventListener("click", async () => {
+  if (sbClient) await sbClient.auth.signOut();
+  disableLiveEditUI();
+});
+
+// Abrir/cerrar panel flotante de colores y ajustes
+document.getElementById("liveToggleDesignBtn").addEventListener("click", () => {
+  liveDesignDrawer.classList.toggle("hidden");
+});
+document.getElementById("closeDesignDrawerBtn").addEventListener("click", () => {
+  liveDesignDrawer.classList.add("hidden");
+});
+
+// Vista previa instantánea al cambiar colores
+["liveColorBg", "liveColorDark", "liveColorGold"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", () => {
+    applyColorsToPage(
+      document.getElementById("liveColorBg").value,
+      document.getElementById("liveColorDark").value,
+      document.getElementById("liveColorGold").value
+    );
+  });
+});
+
+document.getElementById("liveResetColorsBtn").addEventListener("click", () => {
+  document.getElementById("liveColorBg").value = "#FAF8F5";
+  document.getElementById("liveColorDark").value = "#141414";
+  document.getElementById("liveColorGold").value = "#C6A87C";
+  applyColorsToPage("#FAF8F5", "#141414", "#C6A87C");
+});
+
+// Guardar todos los cambios visuales y de textos en Supabase
+document.getElementById("liveSaveAllBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("liveSaveAllBtn");
+  btn.textContent = "Guardando...";
+  btn.disabled = true;
+
+  try {
+    const payload = {
+      id: 1,
+      top_bar: document.getElementById("editableTopBar").textContent.trim(),
+      hero_eyebrow: document.getElementById("editableHeroEyebrow").textContent.trim(),
+      hero_title: document.getElementById("editableHeroTitle").textContent.trim(),
+      hero_subtitle: document.getElementById("editableHeroSubtitle").textContent.trim(),
+      color_bg: document.getElementById("liveColorBg").value,
+      color_dark: document.getElementById("liveColorDark").value,
+      color_gold: document.getElementById("liveColorGold").value,
+      free_shipping_goal: Number(document.getElementById("liveShippingInput").value) || 120000,
+      whatsapp_number: document.getElementById("liveWhatsappInput").value.trim() || "5493516848721",
+      instagram_handle: document.getElementById("liveInstagramInput").value.trim().replace("@", "") || "arven_pf"
+    };
+
+    const { error } = await sbClient.from("site_settings").upsert(payload);
+    if (error) throw error;
+
+    await loadSiteSettings();
+    btn.textContent = "✓ Guardado en Vivo";
+    setTimeout(() => { btn.textContent = "Guardar Cambios"; }, 2500);
+  } catch (err) {
+    alert("Error al guardar: " + err.message);
+    btn.textContent = "Guardar Cambios";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Gestión de perfumes en vivo (Agregar / Editar / Stock / Eliminar)
+const lpSizesContainer = document.getElementById("lpSizesContainer");
+
+function addLpSizeRow(ml = "100 ml", price = "") {
+  const row = document.createElement("div");
+  row.className = "lp-size-row";
+  row.innerHTML = `
+    <input type="text" class="lp-ml" placeholder="Ej. 100 ml" value="${ml}" required />
+    <input type="number" class="lp-price" placeholder="Precio ARS" value="${price}" required />
+    <button type="button" class="card-admin-btn del remove-lp-size">✕</button>
+  `;
+  row.querySelector(".remove-lp-size").addEventListener("click", () => {
+    if (lpSizesContainer.children.length > 1) row.remove();
+  });
+  lpSizesContainer.appendChild(row);
+}
+
+document.getElementById("lpAddSizeBtn").addEventListener("click", () => addLpSizeRow("", ""));
+
+window.openLivePerfumeModal = (editId = null) => {
+  const form = document.getElementById("livePerfumeForm");
+  form.reset();
+  lpSizesContainer.innerHTML = "";
+
+  if (editId) {
+    const p = PERFUMES_DATA.find((item) => item.id === editId);
+    if (!p) return;
+    document.getElementById("livePerfumeModalTitle").textContent = `Editando: ${p.name}`;
+    document.getElementById("lpEditId").value = p.id;
+    document.getElementById("lpExistingImg").value = p.imageUrl || "";
+    document.getElementById("lpName").value = p.name;
+    document.getElementById("lpHouse").value = p.house;
+    document.getElementById("lpCategory").value = p.category;
+    document.getElementById("lpFamily").value = p.family;
+    document.getElementById("lpTag").value = p.tag;
+    document.getElementById("lpStock").value = String(p.inStock);
+    document.getElementById("lpNotesTop").value = p.notes.top;
+    document.getElementById("lpNotesHeart").value = p.notes.heart;
+    document.getElementById("lpNotesBase").value = p.notes.base;
+    document.getElementById("lpDesc").value = p.description;
+    p.sizes.forEach((s) => addLpSizeRow(s.ml, s.price));
+  } else {
+    document.getElementById("livePerfumeModalTitle").textContent = "Agregar Nuevo Perfume";
+    document.getElementById("lpEditId").value = "";
+    document.getElementById("lpExistingImg").value = "";
+    addLpSizeRow("100 ml", "");
+  }
+
+  livePerfumeModal.classList.add("open");
+};
+
+document.getElementById("liveAddPerfumeBtn").addEventListener("click", () => openLivePerfumeModal(null));
+document.getElementById("closeLivePerfumeBtn").addEventListener("click", () => livePerfumeModal.classList.remove("open"));
+
+document.getElementById("livePerfumeForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("lpSaveBtn");
+  btn.disabled = true;
+  btn.textContent = "Subiendo y guardando...";
+
+  try {
+    let imageUrl = document.getElementById("lpExistingImg").value || null;
+    const file = document.getElementById("lpImage").files[0];
+
+    if (file) {
+      const ext = file.name.split(".").pop();
+      const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
+      const { error: upErr } = await sbClient.storage.from("perfumes-img").upload(fileName, file);
+      if (upErr) throw upErr;
+      const { data: pubData } = sbClient.storage.from("perfumes-img").getPublicUrl(fileName);
+      imageUrl = pubData.publicUrl;
+    }
+
+    const sizes = Array.from(lpSizesContainer.querySelectorAll(".lp-size-row")).map((row) => ({
+      ml: row.querySelector(".lp-ml").value.trim(),
+      price: Number(row.querySelector(".lp-price").value)
+    }));
+
+    const payload = {
+      name: document.getElementById("lpName").value.trim(),
+      house: document.getElementById("lpHouse").value.trim(),
+      category: document.getElementById("lpCategory").value,
+      family: document.getElementById("lpFamily").value,
+      tag: document.getElementById("lpTag").value.trim() || "Original · Sellado",
+      in_stock: document.getElementById("lpStock").value === "true",
+      image_url: imageUrl,
+      notes_top: document.getElementById("lpNotesTop").value.trim(),
+      notes_heart: document.getElementById("lpNotesHeart").value.trim(),
+      notes_base: document.getElementById("lpNotesBase").value.trim(),
+      description: document.getElementById("lpDesc").value.trim(),
+      sizes
+    };
+
+    const editId = document.getElementById("lpEditId").value;
+    if (editId && editId.length > 30) {
+      const { error } = await sbClient.from("perfumes").update(payload).eq("id", editId);
+      if (error) throw error;
+    } else {
+      const { error } = await sbClient.from("perfumes").insert([payload]);
+      if (error) throw error;
+    }
+
+    livePerfumeModal.classList.remove("open");
+    await loadCatalogFromSupabase();
+  } catch (err) {
+    alert("Error al guardar perfume: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Guardar en la Tienda";
+  }
+});
+
+window.liveToggleStock = async (id, currentStock) => {
+  await sbClient.from("perfumes").update({ in_stock: !currentStock }).eq("id", id);
+  await loadCatalogFromSupabase();
+};
+
+window.liveDeletePerfume = async (id, name) => {
+  if (!confirm(`¿Eliminar "${name}" de la tienda?`)) return;
+  await sbClient.from("perfumes").delete().eq("id", id);
+  await loadCatalogFromSupabase();
+};
+
+// Inicializar todo
+loadSiteSettings();
 loadCatalogFromSupabase();
 updateCartUI();
+checkLiveSession();
