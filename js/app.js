@@ -374,6 +374,26 @@ if (contactForm) {
   });
 }
 
+// Acceso secreto al panel Admin (3 toques rápidos en el copyright del footer)
+const secretTrigger = document.getElementById("secretAdminTrigger");
+if (secretTrigger) {
+  let tapCount = 0;
+  let tapTimer = null;
+
+  secretTrigger.addEventListener("click", () => {
+    tapCount++;
+    clearTimeout(tapTimer);
+    if (tapCount === 3) {
+      tapCount = 0;
+      window.location.href = "admin.html";
+    } else {
+      tapTimer = setTimeout(() => {
+        tapCount = 0;
+      }, 800);
+    }
+  });
+}
+
 // Inicializar
 loadCatalogFromSupabase();
 updateCartUI();
