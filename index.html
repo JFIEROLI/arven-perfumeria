@@ -19,8 +19,8 @@
 <body>
 
   <!-- Barra superior promocional -->
-  <div class="top-bar">
-    Envío gratis en compras superiores a <strong>$120.000 ARS</strong> · Frascos sellados 100% originales
+  <div class="top-bar" id="editableTopBar">
+    Envío gratis en compras superiores a <strong>\$120.000 ARS</strong> · Frascos sellados 100% originales
   </div>
 
   <!-- Header / Navegación -->
@@ -64,9 +64,9 @@
   <!-- Hero Principal -->
   <section class="hero">
     <div class="container hero-content">
-      <span class="eyebrow">COLECCIÓN CURADA 2026</span>
-      <h1>El arte de dejar una huella inolvidable.</h1>
-      <p>Fragancias árabes, diseñador y nicho seleccionadas. Llevá tu frasco original sellado en origen con envío a todo el país.</p>
+      <span class="eyebrow" id="editableHeroEyebrow">COLECCIÓN CURADA 2026</span>
+      <h1 id="editableHeroTitle">El arte de dejar una huella inolvidable.</h1>
+      <p id="editableHeroSubtitle">Fragancias árabes, diseñador y nicho seleccionadas. Llevá tu frasco original sellado en origen con envío a todo el país.</p>
       <div class="hero-buttons">
         <a href="#catalogo" class="btn btn-primary">Explorar Catálogo</a>
         <a href="#asesor" class="btn btn-outline">Asesoramiento por WhatsApp</a>
@@ -247,9 +247,7 @@
   <div class="modal-backdrop" id="productModal">
     <div class="modal-content">
       <button class="modal-close" id="closeModalBtn">×</button>
-      <div class="modal-body" id="modalBody">
-        <!-- Se completa dinámicamente -->
-      </div>
+      <div class="modal-body" id="modalBody"></div>
     </div>
   </div>
 
@@ -261,28 +259,181 @@
       <button class="modal-close" id="closeCartBtn">×</button>
     </div>
 
-    <!-- Barra de progreso envío gratis -->
     <div class="shipping-progress">
-      <p id="shippingText">Te faltan <strong>$120.000</strong> para envío gratis</p>
+      <p id="shippingText">Te faltan <strong>\$120.000</strong> para envío gratis</p>
       <div class="progress-track">
         <div class="progress-fill" id="shippingBar"></div>
       </div>
     </div>
 
-    <div class="cart-items" id="cartItems">
-      <!-- Items del carrito -->
-    </div>
+    <div class="cart-items" id="cartItems"></div>
 
     <div class="cart-footer">
       <div class="cart-total-row">
         <span>Subtotal</span>
-        <strong id="cartSubtotal">$0</strong>
+        <strong id="cartSubtotal">\$0</strong>
       </div>
       <button class="btn btn-primary btn-block" id="checkoutWhatsappBtn">
         Finalizar pedido por WhatsApp
       </button>
     </div>
   </aside>
+
+  <!-- =========================================================
+       MODO EDICIÓN EN VIVO (Solo visible al iniciar sesión Admin)
+       ========================================================= -->
+
+  <!-- Modal Login Admin -->
+  <div class="modal-backdrop" id="liveLoginModal">
+    <div class="modal-content" style="max-width: 400px; padding: 32px;">
+      <button class="modal-close" id="closeLiveLoginBtn">×</button>
+      <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; margin-bottom: 6px;">Modo Editor en Vivo</h2>
+      <p style="font-size: 0.85rem; color: #6B665F; margin-bottom: 18px;">Ingresá con tu cuenta de administrador para editar la tienda directamente desde acá.</p>
+      <div id="liveLoginError" style="display:none; background:#FEE4E2; color:#B42318; padding:8px 12px; border-radius:8px; font-size:0.82rem; margin-bottom:12px;"></div>
+      <form id="liveLoginForm">
+        <div class="form-group">
+          <label for="liveLoginEmail">Email</label>
+          <input type="email" id="liveLoginEmail" required placeholder="tuemail@ejemplo.com" />
+        </div>
+        <div class="form-group">
+          <label for="liveLoginPass">Contraseña</label>
+          <input type="password" id="liveLoginPass" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Activar Edición en Vivo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Barra Flotante Inferior de Edición -->
+  <div id="liveEditorBar" class="live-editor-bar hidden">
+    <div class="live-bar-info">
+      <span class="live-dot"></span>
+      <strong>Modo Edición Activo</strong>
+      <small>Hacé clic sobre los textos de portada para editarlos directo</small>
+    </div>
+    <div class="live-bar-actions">
+      <button type="button" class="live-btn live-btn-gold" id="liveAddPerfumeBtn">+ Agregar Perfume</button>
+      <button type="button" class="live-btn" id="liveToggleDesignBtn">Colores y Ajustes</button>
+      <button type="button" class="live-btn live-btn-success" id="liveSaveAllBtn">Guardar Cambios</button>
+      <button type="button" class="live-btn live-btn-danger" id="liveLogoutBtn">Salir</button>
+    </div>
+  </div>
+
+  <!-- Panel Flotante de Colores y Ajustes Rápidos -->
+  <div id="liveDesignDrawer" class="live-design-drawer hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong style="font-size:0.95rem;">Colores y Ajustes en Vivo</strong>
+      <button type="button" id="closeDesignDrawerBtn" style="background:none; border:none; font-size:1.3rem; cursor:pointer;">×</button>
+    </div>
+    <div class="live-color-row">
+      <label>Fondo: <input type="color" id="liveColorBg" value="#FAF8F5" /></label>
+      <label>Oscuro: <input type="color" id="liveColorDark" value="#141414" /></label>
+      <label>Dorado: <input type="color" id="liveColorGold" value="#C6A87C" /></label>
+      <button type="button" id="liveResetColorsBtn" class="live-btn-mini">Restaurar</button>
+    </div>
+    <div class="live-settings-grid">
+      <div>
+        <label>Envío gratis desde (\$ ARS)</label>
+        <input type="number" id="liveShippingInput" value="120000" />
+      </div>
+      <div>
+        <label>WhatsApp (sin +)</label>
+        <input type="text" id="liveWhatsappInput" value="5493516848721" />
+      </div>
+      <div>
+        <label>Instagram (sin @)</label>
+        <input type="text" id="liveInstagramInput" value="arven_pf" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Crear / Editar Perfume en Vivo -->
+  <div class="modal-backdrop" id="livePerfumeModal">
+    <div class="modal-content" style="max-width: 650px; padding: 28px; max-height: 90vh; overflow-y: auto;">
+      <button class="modal-close" id="closeLivePerfumeBtn">×</button>
+      <h2 id="livePerfumeModalTitle" style="font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; margin-bottom: 14px;">Agregar Perfume</h2>
+
+      <form id="livePerfumeForm">
+        <input type="hidden" id="lpEditId" />
+        <input type="hidden" id="lpExistingImg" />
+
+        <div class="lp-grid">
+          <div class="form-group">
+            <label>Nombre del perfume *</label>
+            <input type="text" id="lpName" required placeholder="Ej. Khamrah Qahwa" />
+          </div>
+          <div class="form-group">
+            <label>Marca / Casa *</label>
+            <input type="text" id="lpHouse" required placeholder="Ej. Lattafa" />
+          </div>
+          <div class="form-group">
+            <label>Categoría</label>
+            <select id="lpCategory">
+              <option value="Masculino">Masculino</option>
+              <option value="Femenino">Femenino</option>
+              <option value="Unisex">Unisex</option>
+              <option value="Árabe">Árabe / Nicho</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Familia Olfativa</label>
+            <select id="lpFamily">
+              <option value="Amaderado">Amaderado</option>
+              <option value="Cítrico">Cítrico / Fresco</option>
+              <option value="Dulce">Dulce / Oriental</option>
+              <option value="Floral">Floral</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lp-grid">
+          <div class="form-group">
+            <label>Etiqueta</label>
+            <input type="text" id="lpTag" value="Original · Sellado" />
+          </div>
+          <div class="form-group">
+            <label>Stock</label>
+            <select id="lpStock">
+              <option value="true">En stock</option>
+              <option value="false">Agotado</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Foto del frasco (celular o PC)</label>
+            <input type="file" id="lpImage" accept="image/*" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Presentaciones y Precios (ARS) *</label>
+          <div id="lpSizesContainer" style="display:flex; flex-direction:column; gap:8px; margin-bottom:8px;"></div>
+          <button type="button" id="lpAddSizeBtn" class="btn btn-outline" style="padding:6px 12px; font-size:0.78rem;">+ Agregar otra medida</button>
+        </div>
+
+        <div class="lp-grid">
+          <div class="form-group">
+            <label>Notas de Salida</label>
+            <input type="text" id="lpNotesTop" placeholder="Ej. Bergamota, Pimienta" />
+          </div>
+          <div class="form-group">
+            <label>Notas de Corazón</label>
+            <input type="text" id="lpNotesHeart" placeholder="Ej. Lavanda, Pachulí" />
+          </div>
+          <div class="form-group">
+            <label>Notas de Fondo</label>
+            <input type="text" id="lpNotesBase" placeholder="Ej. Ámbar, Vainilla" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Descripción</label>
+          <textarea id="lpDesc" rows="2" placeholder="Breve descripción del aroma..."></textarea>
+        </div>
+
+        <button type="submit" id="lpSaveBtn" class="btn btn-primary btn-block">Guardar en la Tienda</button>
+      </form>
+    </div>
+  </div>
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
