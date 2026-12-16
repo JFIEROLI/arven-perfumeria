@@ -100,22 +100,14 @@
       </div>
     </div>
 
-    <!-- Barra de filtros -->
+    <!-- Barra de filtros dinámica -->
     <div class="filters-wrapper">
       <div class="filter-group" id="categoryFilters">
-        <button class="chip active" data-category="todos">Todos</button>
-        <button class="chip" data-category="Masculino">Masculinos</button>
-        <button class="chip" data-category="Femenino">Femeninos</button>
-        <button class="chip" data-category="Unisex">Unisex</button>
-        <button class="chip" data-category="Árabe">Árabes / Nicho</button>
+        <!-- Se renderiza dinámicamente desde js/app.js -->
       </div>
 
       <div class="filter-group" id="familyFilters">
-        <button class="chip chip-secondary active" data-family="todas">Todas las notas</button>
-        <button class="chip chip-secondary" data-family="Amaderado">Amaderado</button>
-        <button class="chip chip-secondary" data-family="Cítrico">Cítrico / Fresco</button>
-        <button class="chip chip-secondary" data-family="Dulce">Dulce / Oriental</button>
-        <button class="chip chip-secondary" data-family="Floral">Floral</button>
+        <!-- Se renderiza dinámicamente desde js/app.js -->
       </div>
     </div>
 
@@ -317,7 +309,7 @@
     <div class="live-bar-info">
       <span class="live-dot"></span>
       <strong>Modo Edición Activo</strong>
-      <small>Hacé clic sobre los textos de portada para editarlos directo</small>
+      <small>Tocá textos o los botones + / Editar en los filtros</small>
     </div>
     <div class="live-bar-actions">
       <button type="button" class="live-btn live-btn-gold" id="liveAddPerfumeBtn">+ Agregar Perfume</button>
@@ -355,6 +347,22 @@
     </div>
   </div>
 
+  <!-- Modal Limpio para Gestionar Filtros al Tacto -->
+  <div class="modal-backdrop" id="liveFilterModal">
+    <div class="modal-content" style="max-width: 440px; padding: 28px;">
+      <button class="modal-close" id="closeLiveFilterBtn">×</button>
+      <h2 id="liveFilterModalTitle" style="font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; margin-bottom: 6px;">Editar Filtros</h2>
+      <p style="font-size: 0.83rem; color: #6B665F; margin-bottom: 16px;">Renombrá, eliminá o agregá nuevas opciones. Se guardan al instante en la web.</p>
+
+      <div id="liveFilterItemsList" class="filter-edit-list"></div>
+
+      <div class="filter-add-row">
+        <input type="text" id="newFilterItemInput" placeholder="Nombre del nuevo filtro..." />
+        <button type="button" id="addFilterItemBtn" class="btn btn-primary" style="padding: 9px 14px; font-size: 0.82rem;">+ Agregar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Crear / Editar Perfume en Vivo -->
   <div class="modal-backdrop" id="livePerfumeModal">
     <div class="modal-content" style="max-width: 650px; padding: 28px; max-height: 90vh; overflow-y: auto;">
@@ -376,21 +384,11 @@
           </div>
           <div class="form-group">
             <label>Categoría</label>
-            <select id="lpCategory">
-              <option value="Masculino">Masculino</option>
-              <option value="Femenino">Femenino</option>
-              <option value="Unisex">Unisex</option>
-              <option value="Árabe">Árabe / Nicho</option>
-            </select>
+            <select id="lpCategory"></select>
           </div>
           <div class="form-group">
             <label>Familia Olfativa</label>
-            <select id="lpFamily">
-              <option value="Amaderado">Amaderado</option>
-              <option value="Cítrico">Cítrico / Fresco</option>
-              <option value="Dulce">Dulce / Oriental</option>
-              <option value="Floral">Floral</option>
-            </select>
+            <select id="lpFamily"></select>
           </div>
         </div>
 
