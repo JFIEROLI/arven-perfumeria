@@ -959,3 +959,234 @@ body {
   object-fit: contain;
   border-radius: 10px;
 }
+
+/* =========================================================
+   FOTOS REALES Y MODO EDICIÓN VISUAL EN VIVO
+   ========================================================= */
+.product-real-img {
+  max-height: 185px;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  transition: transform 0.25s ease;
+}
+
+.product-card:hover .product-real-img {
+  transform: scale(1.04);
+}
+
+.modal-real-img {
+  max-height: 260px;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+/* Textos editables directo en la web cuando el admin está logueado */
+.live-editable-active {
+  outline: 2px dashed #C6A87C;
+  outline-offset: 4px;
+  border-radius: 6px;
+  cursor: text;
+  transition: background 0.2s;
+}
+
+.live-editable-active:focus {
+  outline: 2px solid #C6A87C;
+  background: rgba(198, 168, 124, 0.12);
+}
+
+/* Botones de edición rápida sobre cada tarjeta de perfume */
+.card-admin-bar {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #D8D0C5;
+}
+
+.card-admin-btn {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #DDD6CC;
+  background: #FAF8F5;
+  color: #141414;
+  cursor: pointer;
+}
+
+.card-admin-btn:hover {
+  background: #EFECE6;
+}
+
+.card-admin-btn.del {
+  background: #FEE4E2;
+  color: #B42318;
+  border-color: #FECDCA;
+}
+
+/* Barra flotante inferior de edición en vivo */
+.live-editor-bar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 980px;
+  background: #141414;
+  color: #FFFFFF;
+  padding: 12px 18px;
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  border: 1px solid #C6A87C;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  z-index: 9999;
+}
+
+.live-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.live-bar-info small {
+  color: #B8B2A8;
+  font-size: 0.78rem;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22C55E;
+  display: inline-block;
+}
+
+.live-bar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.live-btn {
+  padding: 8px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFF;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.live-btn-gold {
+  background: #C6A87C;
+  color: #141414;
+  border-color: #C6A87C;
+}
+
+.live-btn-success {
+  background: #2E6F40;
+  border-color: #2E6F40;
+}
+
+.live-btn-danger {
+  background: #991B1B;
+  border-color: #991B1B;
+}
+
+/* Panel flotante de colores y ajustes */
+.live-design-drawer {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 720px;
+  background: #FFFFFF;
+  color: #141414;
+  padding: 18px 20px;
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+  border: 1px solid #E8E3DC;
+  z-index: 9998;
+}
+
+.live-color-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #EEEAE3;
+}
+
+.live-color-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.live-color-row input[type="color"] {
+  width: 34px;
+  height: 30px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.live-btn-mini {
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #DDD6CC;
+  background: #FAF8F5;
+  cursor: pointer;
+}
+
+.live-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.live-settings-grid label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.live-settings-grid input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #DDD6CC;
+  border-radius: 7px;
+  font-size: 0.82rem;
+}
+
+.lp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.lp-size-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+}
+
+.hidden {
+  display: none !important;
+}
